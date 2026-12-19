@@ -1,192 +1,437 @@
-\documentclass[10pt,pdf,hyperref={unicode}]{beamer}
-
-\mode<presentation>
-{
-\usetheme{boxes}
+\documentclass{beamer}
 \beamertemplatenavigationsymbolsempty
-
+\usecolortheme{beaver}
+\setbeamertemplate{blocks}[rounded=true, shadow=true]
 \setbeamertemplate{footline}[page number]
-\setbeamersize{text margin left=0.5em, text margin right=0.5em}
+%
+\newcommand{\delayV}[1]{\overset{\leftarrow}{\mathbf{x}}_{#1}}
+\theoremstyle{definition}
+\newtheorem*{Def}{Определение}
+\newtheorem*{ProblemStatement}
+{Постановка задачи}
+\newtheorem*{Model}
+{Модель}
+\newtheorem*{Problems}
+{Проблемы}
+\newtheorem*{Gibby}
+{Улучшенное сэмплирование}
+\newtheorem*{MH}
+{Схема Метрополиса-Гастингса}
+\newtheorem*{ProposalDistribution}
+{Соседи $G_t$}
+\newtheorem*{Dataset}
+{Данные}
+\newtheorem*{Metric}
+{Метрика}
+\newtheorem*{Visualization}
+{Визуализация}
+\newtheorem*{LocalScore_}
+{BDeuScore}
+\newtheorem*{CondDAG}
+{Условие детального баланса}
+\newtheorem*{Opt}
+{Оптимизационная задача}
+\newtheorem*{RAV}
+{RAV обращение ребра}
+\newtheorem*{Gen}
+{Генерация $G'$}
+\newtheorem*{Cond}{Условие модулярности}
+\newtheorem*{LocalScore}{Факторизация $R(G)$}
+\theoremstyle{plain}
+\newtheorem{Lem}{Лемма}
+\newtheorem{Th}{Теорема}
+
+\AfterEndEnvironment{Lem}{%
+  \medskip % Небольшой отступ перед линией
+  \noindent\rule{\textwidth}{0.4pt}% Горизонтальная линия во всю ширину текста
+  \medskip % Небольшой отступ после линии
 }
 
 \usepackage[utf8]{inputenc}
-\usepackage[english, russian]{babel}
-\usepackage{bm}
-\usepackage{multirow}
-\usepackage{ragged2e}
-\usepackage{indentfirst}
-\usepackage{multicol}
+\usepackage[english,russian]{babel}
+\usepackage{amssymb,amsfonts,amsmath,mathtext}
 \usepackage{subfig}
-\usepackage{amsmath,amssymb}
-\usepackage{enumerate}
-\usepackage{mathtools}
-\usepackage{comment}
-\usepackage{multicol}
+\usepackage[all]{xy} % xy package for diagrams
+\usepackage{array}
+\usepackage{multicol}% many columns in slide
+\usepackage{hyperref}% urls
+\usepackage{hhline}%tables
+\usepackage{ dsfont }
+\usepackage{xcolor}
 
-\usepackage[all]{xy}
-
-\usepackage{tikz}
-\usetikzlibrary{positioning,arrows}
-
-\tikzstyle{name} = [parameters]
-\definecolor{name}{rgb}{0.5,0.5,0.5}
-
-\usepackage{caption}
-\captionsetup{skip=0pt,belowskip=0pt}
-
-\newtheorem{rustheorem}{Теорема}
-\newtheorem{russtatement}{Утверждение}
-\newtheorem{rusdefinition}{Определение}
-
-% colors
-\definecolor{darkgreen}{rgb}{0.0, 0.2, 0.13}
-\definecolor{darkcyan}{rgb}{0.0, 0.55, 0.55}
-
-\AtBeginEnvironment{figure}{\setcounter{subfigure}{0}}
-
-\captionsetup[subfloat]{labelformat=empty}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{float}
+% Your figures are here:
+\graphicspath{ {fig/} {../fig/} }
 
 %----------------------------------------------------------------------------------------------------------
-
-\title[Пример слайдов по работе]{Пример слайдов по работе \\ курса}
-\author{И.\,О.\,Фамилия}
-
-\institute[]{Московский физико-технический институт}
-\date[2022]{\small 10\;февраля\;2022\,г.}
-
-%---------------------------------------------------------------------------------------------------------
+\title[\hbox to 56mm{Попарное расстояние}]{Генеративные потоковые сети для обучения структуры больших байесовских сетей}
+\subtitle{\textcolor{black}{Отчет НИР, зима 2026}}
+\author[Эйнуллаев]{
+Алтай Эйнуллаев Эльшан оглы\\
+Научный руководитель: к.ф-м.н. С.В.Самсонов
+}
+\institute[МФТИ (НИУ)]{
+\small{
+    Кафедра интеллектуальных систем ФПМИ МФТИ\\
+}}
+\date{2026}
+%----------------------------------------------------------------------------------------------------------
 \begin{document}
-
+%----------------------------------------------------------------------------------------------------------
 \begin{frame}
-\titlepage
+\thispagestyle{empty}
+\maketitle
+\end{frame}
+%-----------------------------------------------------------------------------------------------------
+\begin{frame}{Обучение структуры байесовских сетей}
+
+%\small
+%\begin{block}{Решается задача}
+
+\vspace{2em}
+
+\textbf{Проблема}
+
+Генеративные потоковые сети -- один из способов обучения структуры байесовских сетей. Несмотря на то, что этот метод позволяет очень быстро сэмплировать из апостериорного распределения, при увеличении размера байесовских сетей (n > 20) качество сэмплирования ухудшается.
+
+\vspace{2em}
+
+\textbf{Предлагаемый подход}
+
+Предлагается улучшить метод с помощью иерархического обучение структуры байесовской сети.
+%\end{block}
+\end{frame}
+%----------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Обучение структуры байесовских сетей}
+\small
+\begin{Def}
+    Байесовская сеть $(G, \Theta_G)$ -- вероятностная модель над $\mathbf{X} = \{X_1, X_2, \ldots, X_d\}$:
+
+\begin{equation*}
+    p(\mathbf{X}|G, \Theta_G) = \prod\limits_{i = 1}^d p(X_i|\text{Pa}_G(X_i), \Theta_{i}),
+\end{equation*}
+
+где $\text{Pa}_G(X_i)$ -- множество родителей вершины $X_i$ в ориентированном, ациклическом графе $G$, $\Theta_{G}$ -- множество параметров модели, $\Theta_i$ -- множество параметров распределения $p(X_i|\text{Pa}_G(X_i))$.
+\end{Def}
+
+\begin{ProblemStatement}
+    $D = (\mathbf{x}^{(1)}, \mathbf{x}^{(2)}, \ldots, \mathbf{x}^{(N)}) \sim (G^*, \Theta^*_{G^*})$. Ставится задача сэмплирования $G$ (структуры байесовской сети):
+
+    \begin{equation*}
+        G \sim p(G|D),
+    \end{equation*}
+    
+    при заданных $p(G), p(\Theta_G|G), p(\mathbf{X}|G, \Theta_G)$.
+
+    
+\end{ProblemStatement}
 \end{frame}
 
 %----------------------------------------------------------------------------------------------------------
-\section{Слайд об исследованиях}
-\begin{frame}{Слайд об исследованиях}
-\bigskip
-Исследуется проблема \ldots.
-\begin{block}{Цель исследования~---}
-предложить метод \ldots.
-\end{block}
-\begin{block}{Требуется предложить}
-\justifying
-\begin{enumerate}[1)]
-\item метод \ldots,
-\item метод \ldots,
-\item метод \ldots.
-\end{enumerate}
-\end{block}
-\begin{block}{Решение}
-Для \ldots.
-\end{block}
+\begin{frame}{Обучение структуры байесовских сетей}
+\small
+По формуле Байеса:
+\begin{equation*}
+    p(G|D) = \frac{p(D, G)}{p(D)} \propto p(D, G) = \int\limits_{\Theta_G}p(D|G, \Theta_G)p(\Theta_G|G)p(G)d\Theta_G = R(G).
+\end{equation*}
+
+\begin{Cond}
+
+Для любых $G$, $G'$, т.ч. $\text{Pa}_{G}(X_i) = \text{Pa}_{G'}(X_i)$, выполняется:
+\begin{equation*}
+    p(\Theta_i|G) = p(\Theta_i|G').
+\end{equation*}
+\end{Cond}
+
+\begin{LocalScore}
+    \begin{equation*}
+        R(G) = \prod\limits_{i = 1}^d \text{LocalScore}(X_i|\text{Pa}_G(X_i)).
+    \end{equation*}
+\end{LocalScore}
+\end{frame}
+%----------------------------------------------------------------------------------------------------------
+\begin{frame}{Генеративные потоковые сети}
+\small
+\begin{Def}
+    \begin{itemize}
+    \item[-] $G_0 -$ граф без ребер,
+    \item[-] переходы:
+        \begin{itemize}
+            \item[1.] добавление в $G_t$ ребра $(i,j)$, не нарушая ацикличность,
+            \item[2.] окончание генерации (переход в $s_f$),
+        \end{itemize}
+    \item[-] траектория $\tau = (G_0, G_1, \ldots, G_T, s_f) = (G_0, G_1, \ldots, G_T, G_{T + 1})$
+    \item[-] награда состояния $R(G) = p(G, D)$,
+    \item[-] $P_{\theta}(G'|G)$ - функция прямых вероятностей переходов,
+    \item[-] $P_B(G|G')$ - функция обратных вероятностей переходов.
+    
+    
+\end{itemize}
+\end{Def}
+
+\begin{CondDAG}
+    \begin{equation*}
+        R(G')P_B(G|G')P_{\theta}(s_f|G) = R(G)P_{\theta}(G|G')P_{\theta}(s_f|G')
+    \end{equation*}
+\end{CondDAG}
+
 \end{frame}
 
-%---------------------------------------------------------------------------------------------------------
-\section{Постановка задачи \ldots}
-\begin{frame}{Постановка задачи \ldots}
-Заданы
-\begin{enumerate}[1)]
-    \item признаки \ldots,
-    \item целевая переменная \ldots,
-    \item \ldots.
-\end{enumerate}
 
-\ldots
-
-\bigskip
-
-Требуется выбрать модель \ldots из множества
-\[
-	\mathfrak{G} = \left\{\mathbf{g}| \mathbf{g}:\mathbb{R}^{n} \to \mathbb{Y}^\prime\right\}.
-\]
-Оптимизационная задача \ldots:
-\[
-	\mathbf{g} = \arg\min_{\mathbf{g} \in \mathfrak{G}} \mathcal{L}\bigr(\ldots\bigr),
-\]
-где $\mathcal{L}$~--- функция ошибки.
-
-\bigskip
-\footnotetext[1]{\textit{Lopez-Paz D., Bottou L., Scholkopf B., Vapnik V.} Unifying distillation and privileged information // ICLR, 2016.}
-\footnotetext[2]{\textit{Hinton G., Vinyals O., Dean J.} Distilling the knowledge in a neural network // NIPS, 2015.}
-\end{frame}
 
 %----------------------------------------------------------------------------------------------------------
-\section{Предложенный метод \ldots}
-\begin{frame}{Предложенный метод \ldots}
-~\\[-1mm]
-Заданы
-\begin{enumerate}[1)]
-	\item \ldots,
-	\item \ldots.
-\end{enumerate}
+\begin{frame}{Генеративные потоковые сети}
+\small
 
-\medskip
-Параметрические семейства:
-\[
-\setlength\abovedisplayskip{0pt}
-\mathfrak{F} = \left\{\mathbf{f}| \mathbf{f} = \text{softmax}\bigr(\mathbf{v}\bigr(\mathbf{x}\bigr)/T\bigr), \quad \mathbf{v}: \mathbb{R}^{n} \to \mathbb{R}^K \right\},
-\]
-\[
-\mathfrak{G} = \left\{\mathbf{g}| \mathbf{g} = \text{softmax}\bigr(\mathbf{z}\bigr(\mathbf{x}\bigr)/T\bigr), \quad \mathbf{z}: \mathbb{R}^n \to \mathbb{R}^K \right\},
-\]
-где~\ldots.
+\begin{Opt}
+\begin{equation*}
+    \mathcal{L}(\psi) = \sum\limits_{G\rightarrow G'} \log \biggl[ \frac{R(G')P_B(G|G')P_{\psi}(s_f|G)}{R(G)P_{\psi}(G|G')P_{\psi}(s_f|G')}\biggr]^2 \rightarrow \min\limits_{\psi}
+\end{equation*}
+\end{Opt}
 
-\medskip
-Функция ошибки
-\[
-\setlength\abovedisplayskip{0pt}
-\begin{aligned}
-   \mathcal{L}\bigr(\mathbf{g}\bigr) = &-\sum_{i=1}^{m}\underbrace{{\sum_{k=1}^{K}y^k_i\log\mathbf{g}\bigr(\mathbf{x}_i\bigr)\bigr|_{T=1}}}_{\text{исходная функция потерь}}- \sum_{i=1}^{m}\underbrace{{\sum_{k=1}^{K}\mathbf{f}\bigr(\mathbf{x}_i\bigr)\bigr|_{T=T_0}\log\mathbf{g}\bigr(\mathbf{x}_i\bigr)\bigr|_{T=T_0}}}_{\text{слагаемое дистилляции}},
-\end{aligned}
-\setlength\belowdisplayskip{0pt}
-\]
-где~\ldots.
-
-Оптимальная модель выбирается из класса,
-$\hat{\mathbf{g}} = \arg\min\limits_{\mathbf{g} \in \mathfrak{G}_{\text{cl}}} \mathcal{L}\bigr(\mathbf{g}\bigr).$
-\end{frame}
-
-%----------------------------------------------------------------------------------------------------------
-\section{Анализ предложенного метода \ldots}
-\begin{frame}{Анализ предложенного метода \ldots}
-\justifying
-
-На графике показана зависимость значения параметров$w_i$ в зависимости от параметра~$l_1$-регуляризации~$C$.
-\begin{figure}[h!]
-\includegraphics[width=0.45\textwidth]{../figures/log_reg_cs_exp.eps}
-\includegraphics[width=0.45\textwidth]{../figures/log_reg_cs_exp.eps}
+\begin{figure}[h]
+  \begin{minipage}{0.6\textwidth}
+    \includegraphics[width=\linewidth]{DAG-GFlow.png}
+  
+  \end{minipage}\hfill
+  \caption*{Вид генеративной потоковой сети над байесовскими сетями}
 \end{figure}
 
-С увеличением параметра регуляризации~$C$ число ненулевых параметров~$w_i$ уменьшается.
-
-\end{frame}
-
-%----------------------------------------------------------------------------------------------------------
-\section{Выводы}
-\begin{frame}{Выводы}
-\justifying
-	\begin{enumerate}
-	\justifying
-	    \item Предложен \ldots.
-        \item Доказаны теоремы \ldots, 
-        \begin{itemize}
-            \item[---] \ldots,
-            \item[---] \ldots.
-        \end{itemize}
-        \item Предложен метод \ldots
-        \begin{itemize}
-            \item[---] \ldots,
-            \item[---] \ldots.
-        \end{itemize}
-        \item Предложены методы \ldots
-        \begin{itemize}
-            \item[---] \ldots,
-            \item[---] \ldots.
-        \end{itemize}
-        \item Предложена вероятностная интерпретации \ldots.
-	\end{enumerate}
 \end{frame}
 %----------------------------------------------------------------------------------------------------------
+\begin{frame}{Постановка базового эксперимента}
+\small
+\begin{Model}
+    \begin{itemize}
+        \item[-] $\mathbf{X} - $ вектор категориальных случайных величин,
+        \item[-] $P(G) -$ равномерное распределение,
+        \item[-] $P(\theta|G) -$ распределение Дирихле.
+    \end{itemize}
+\end{Model}
 
+\begin{LocalScore_}
+\[
+\text{BDeu}(X_i|\text{Pa}_{G}(X_i)) = \prod_{j=1}^{q_i} \frac{\Gamma(\alpha_0)}{\Gamma(\alpha_0 + n_{ij})} \prod_{k=1}^{r_i} \frac{\Gamma(n_{ijk} + \alpha_0)}{\Gamma(\alpha_0)}
+\]
+\end{LocalScore_}
+
+где $q_i -$ количество конфигураций родителей вершины $X_i$, $r_i -$ количество возможных значений переменной $X_i$, $n_{ijk} -$ количество наблюдений с $X_i = k$ и $j-$ ой конфигурацией родителей,  $n_{ij} -$ количество наблюдений, где родители $X_i$ находятся в конфигурации $j$, $\alpha_{0} -$ априорный параметр.
+
+
+\end{frame}
+%----------------------------------------------------------------------------------------------------------
+\begin{frame}{Постановка базового эксперимента}
+\small
+\begin{Dataset}
+    \begin{itemize}
+        \item[-] Asia: с 8 бинарными переменными, всего 1000 наблюдений,
+        \item[-] Sachs: с 11 тернарными переменными, всего 1000 наблюдений,
+        \item[-] Zoo: с 17 переменными, 15 бинарных, 1 сенарная (6), 1 октальная (8), всего 110 наблюдений.
+    \end{itemize}
+\end{Dataset}
+
+\begin{Metric}
+\begin{itemize}
+\item[-] Оцениваем $\hat{p}^{(k)}_{ij}$ вероятности существования зависимости $j$ от $i$, по 100K сэмплам, $k = 1, \ldots, 5$,
+\item[-] $p_{ij} -$ точные значения вероятностей, полученные с помощью экспоненциального алгоритма (можно использовать для $n < 20$),
+\item[-] вычисляем $\tilde{p}_{ij} = \arg \min\limits_{\hat{p}^{(k)}_{ij}, \space k = 1, \ldots, 5} |\hat{p}_{ij} - p_{ij}|$,
+\item[-] в качестве метрики используем корреляцию $C(\tilde{\mathbf{p}}, \mathbf{p})$.
+\end{itemize}
+\end{Metric}
+
+
+\end{frame}
+%----------------------------------------------------------------------------------------------------------
+\begin{frame}{Постановка базового эксперимента}
+\small
+\begin{Visualization}
+    \begin{itemize}
+        \item[-] строим диаграмму из точек $p_{ij} -$ по Ox, $\tilde{p}_{ij} -$ по Oy.
+    \end{itemize}
+\end{Visualization}
+
+\begin{figure}[h]
+  \begin{minipage}{0.5\textwidth}
+    \includegraphics[width=\linewidth]{asia_nir.jpg}
+  
+  \end{minipage}\hfill
+  \caption*{Результат эксперимента на Asia}
+\end{figure}
+
+
+
+\end{frame}
+%----------------------------------------------------------------------------------------------------------
+\begin{frame}{Результаты эксперимента на Sachs, Zoo}
+
+\begin{figure}[h]
+  \begin{minipage}{0.4\textwidth}
+    \includegraphics[width=\linewidth]{sachs_100K_samples.png}
+  
+  \end{minipage}\hfill
+  \begin{minipage}{0.4\textwidth}
+    \includegraphics[width=\linewidth]{sachs_rb_v2_100K.png}
+  
+  \end{minipage}\hfill
+  \begin{minipage}{0.4\textwidth}
+    \includegraphics[width=\linewidth]{zoo_rb_v1_100K.png}
+  
+  \end{minipage}\hfill
+  \caption*{Результат экспериментов a) на Sachs без реплей буффера, b) на Sachs с реплей буффером c) на Zoo с реплей буффером}
+\end{figure}
+
+
+
+\end{frame}
+%----------------------------------------------------------------------------------------------------------
+\begin{frame}{Смесь генеративных потоковых сетей}
+\small
+\begin{block}{Определение}
+Пусть $P_{\theta_1},\ldots,P_{\theta_K}$ --- политики $K$ отдельных сетей.
+С вероятностью $w_k$ выбираем сеть $k$ и строим граф по её политике.
+\[
+ P_{\mathrm{mix}}(G)=\sum_{k=1}^{K}w_k P_{\theta_k}(G),
+ \qquad \sum_{k=1}^{K}w_k=1.
+\]
+Доля награды графа $G$, которую получает сеть $k$, равна
+$q_k(G)\geq 0$, причём $\sum_k q_k(G)=1$.
+\end{block}
+\begin{block}{Условие баланса траекторий смеси}
+Пусть $Z=\sum_G R(G)$. Для каждого пути $\tau$ к графу $G$ требуем
+\[
+ \underbrace{Z w_k}_{Z_k}\,P_{\theta_k}(\tau)
+ =\underbrace{R(G)q_k(G)}_{R_k(G)}\,P_B^{(k)}(\tau\mid G).
+\]
+\end{block}
+{\scriptsize\color{gray!80!black}\href{https://arxiv.org/html/2610.07562v1}{da Silva, Souza, Lahlou (2026). Learning a Mixture of GFlowNets}}
+\end{frame}
+
+% -------------------------------------------------------------------------------
+\begin{frame}{Стратификация графов (SC GFlowNets)}
+\small
+\begin{block}{Разбиение пространства графов}
+Разобьём множество конечных DAG на непересекающиеся страты
+$\mathcal G=\bigsqcup_{k=1}^{K}\mathcal G_k$.
+Сеть $k$ завершает генерацию только в своей страте $\mathcal G_k$.
+\[
+ q_k(G)=\mathbf{1}\{G\in\mathcal G_k\},\qquad
+ Z_k=\sum_{G\in\mathcal G_k} R(G).
+\]
+\end{block}
+\begin{block}{Следствие из баланса траекторий}
+Суммируя по всем путям к $G$, при $Z_k>0$ получаем
+\[
+ P_{\theta_k}(G)=\frac{R(G)q_k(G)}{Z_k},\qquad
+ \sum_k\frac{Z_k}{Z}\,P_{\theta_k}(G)=\frac{R(G)}{Z}.
+\]
+Чтобы восстановить целевое распределение, выбираем каждую сеть
+с вероятностью, равной апостериорной массе её страты.
+\end{block}
+\end{frame}
+
+% -------------------------------------------------------------------------------
+\begin{frame}{Параллельное обучение сетей по стратам}
+\small
+\begin{block}{Отдельная сеть для каждой страты}
+Для страты $\mathcal G_k$ обучаем политику с параметрами $\theta_k$
+и оцениваем $z_k=\log Z_k$. Для траектории с $G_T=G\in\mathcal G_k$
+\[
+ P_{\theta_k}(\tau)=P_{\theta_k}(s_f\mid G)
+ \prod_{t=0}^{T-1}P_{\theta_k}(G_{t+1}\mid G_t).
+\]
+\end{block}
+\begin{block}{Независимые задачи Trajectory Balance}
+Каждая сеть собирает свои траектории $\tau\sim\rho_k$ и решает
+\[
+ \mathcal L_k(\theta_k,z_k)=
+ \mathbb E_{\tau\sim\rho_k}\!\left[
+ \left(\log\frac{e^{z_k}P_{\theta_k}(\tau)}
+ {R(G)P_B^{(k)}(\tau\mid G)}\right)^{\!2}\right]
+ \longrightarrow\min_{\theta_k,z_k}.
+\]
+У сетей нет общих обучаемых параметров. Все $K$ задач можно решать
+параллельно без обмена градиентами.
+\end{block}
+\end{frame}
+
+% -------------------------------------------------------------------------------
+% Коэффициенты a_{ij} задают разбиение, а w_k задают вероятности выбора сетей.
+% Множество пар \mathcal C не накладывает новых ограничений на родителей.
+\begin{frame}{Стратификация по сумме весов рёбер}
+\small
+\begin{block}{Функция стратификации}
+Выберем множество рёбер $\mathcal C$ и зададим их веса $a_{ij}\geq 0$.
+\[
+ h(G)=\sum_{(i,j)\in\mathcal C}
+       a_{ij}\,\mathbf{1}\{(i,j)\in E(G)\}.
+\]
+Рёбра вне $\mathcal C$ могут входить в граф, но не влияют на $h(G)$.
+\end{block}
+\begin{block}{Разбиение на интервалы}
+Зададим границы $0=b_0<b_1<\dots<b_K=+\infty$ и положим
+\[
+ \mathcal G_k=\{G\in\mathcal G:\ b_{k-1}\leq h(G)<b_k\}.
+\]
+Ищем веса и границы, которые разделяют вероятные структуры
+и дают страты с сопоставимыми массами $Z_k$. На каждом шаге
+важно быстро проверять, достижима ли выбранная страта.
+\end{block}
+\end{frame}
+
+% -------------------------------------------------------------------------------
+% Несмещённость относится к оценке Z_k, а не к нормированным весам.
+\begin{frame}{Оценка весов и генерация графов}
+\small
+\begin{block}{Оценка массы каждой страты}
+После обучения можно использовать $e^{z_k}$ или независимо уточнить
+$Z_k$ по $M$ новым траекториям $\tau_r\sim P_{\theta_k}$ с итогами $G_r$.
+Если сеть покрывает все допустимые траектории своей страты, то
+\[
+ \widehat Z_k=\frac{1}{M}\sum_{r=1}^{M}
+ \frac{R(G_r)P_B^{(k)}(\tau_r\mid G_r)}{P_{\theta_k}(\tau_r)},
+ \qquad \mathbb E[\widehat Z_k]=Z_k .
+\]
+\end{block}
+\begin{block}{Выбор сети при генерации}
+Собираем по одной оценке $\widehat Z_k$ от каждой сети и нормируем их.
+\[
+ \widehat w_k=\frac{\widehat Z_k}{\sum_{\ell=1}^K \widehat Z_\ell},
+ \qquad k\sim \mathrm{Cat}(\widehat w_1,\ldots,\widehat w_K).
+\]
+Для каждого нового графа выбираем одну сеть $k$. Она строит
+граф $G\sim P_{\theta_k}$ от пустого DAG до остановки.
+\end{block}
+\end{frame}
+% -------------------------------------------------------------------------------
+% Несмещённость относится к оценке Z_k, а не к нормированным весам.
+\begin{frame}{Выносится на защиту}
+\begin{itemize}
+    \item[*] Предложенный метод стратификации графов для задачи обучения смеси DAG-GFlowNets,
+    \item[*] Результаты, полученные в результате вычислительных экспериментов.
+\end{itemize}
+\end{frame}
+\end{document}
+
+\end{document} 
+\end{frame}
+%-----------------------------------------------------------------------------------------------------
+
+
+\end{frame}
+%----------------------------------------------------------------------------------------------------------
+\begin{frame}{���������� ������}
+\end{frame}
+%----------------------------------------------------------------------------------------------------------
+\begin{frame}{�������}
+\end{frame}
+%----------------------------------------------------------------------------------------------------------
+\begin{frame}{�������������� �����������}
+\end{frame}
+%----------------------------------------------------------------------------------------------------------
+\begin{frame}{����������}
+\end{frame}
+%----------------------------------------------------------------------------------------------------------
 \end{document} 
